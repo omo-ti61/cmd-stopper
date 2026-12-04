@@ -104,7 +104,23 @@ pkill -f "cmd-stopper --daemon"
 ## アーキテクチャとパフォーマンス
 
 ### 仕組みの詳細
-1 バイナリ・2 モード構成（クライアント / デーモン）と UNIX ドメインソケット通信の詳細なフローチャート・シーケンス図は **[ARCHITECTURE.md](./ARCHITECTURE.md)** を参照してください。
+
+1 バイナリ・2 モード構成（クライアント / デーモン）で動作します。
+
+```mermaid
+flowchart LR
+    subgraph Terminal["ターミナル (Bash)"]
+        Hook["hook.sh"] -->|"① Enter押下時に起動"| Client["cmd-stopper (クライアント)"]
+    end
+    subgraph Background["バックグラウンド常駐"]
+        Daemon["cmd-stopper --daemon"]
+    end
+    Client <-->|"② UNIXドメインソケット通信\n(~/.config/cmd-stopper/daemon.sock)\n親フォルダ 0700 / ソケット 0600"| Daemon
+    Daemon <-->|"③ HTTPS接続を維持 (Keep-Alive)\n0.1〜0.2秒台で高速判定"| Jev["Jev API"]
+```
+
+詳細な分岐フローチャート・シーケンス図は **[ARCHITECTURE.md](./ARCHITECTURE.md)** を参照してください。
+
 
 ### レイテンシ実測（WSL2 / Ubuntu 環境）
 `time ./cmd-stopper "rm test.txt"` を連続実行した実測値です。デーモンによる HTTPS Keep-Alive 再利用により、2 回目以降は **0.1 秒台** まで短縮されます。
